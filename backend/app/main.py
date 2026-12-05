@@ -8,9 +8,9 @@ from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.auth import create_session, log_audit, require_permission, resolve_actor, revoke_session, utc_now_iso, verify_password
 from app.config import settings
@@ -65,60 +65,72 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="MEDISIGHT AI", version="4.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if request.url.path.startswith("/api/v1/auth/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # --- DTOs ---
 class LoginReq(BaseModel):
-    username: str
-    password: str
+    username: str = Field(..., min_length=1, max_length=100)
+    password: str = Field(..., min_length=1, max_length=200)
 
 
 class DemoSwitchReq(BaseModel):
-    role: str
+    role: str = Field(..., min_length=1, max_length=50)
 
 
 class ConfigPatchReq(BaseModel):
-    currency_code: Optional[str] = None
-    currency_symbol: Optional[str] = None
-    date_format: Optional[str] = None
+    currency_code: Optional[str] = Field(default=None, min_length=1, max_length=10)
+    currency_symbol: Optional[str] = Field(default=None, min_length=1, max_length=5)
+    date_format: Optional[str] = Field(default=None, min_length=4, max_length=20)
 
 
 class RejectCancelReq(BaseModel):
-    reason: str = "Operational adjustment"
+    reason: str = Field(default="Operational adjustment", min_length=1, max_length=500)
 
 
 class ReceiveReq(BaseModel):
-    event_id: str
-    received_good_quanta: int
-    discrepancy_quanta: int = 0
+    event_id: str = Field(..., min_length=1, max_length=128)
+    received_good_quanta: int = Field(..., ge=0)
+    discrepancy_quanta: int = Field(default=0, ge=0)
     may_still_arrive: bool = True
 
 
 class SimulationEventReq(BaseModel):
-    event_type: str  # DEMAND_SPIKE | SUPPLIER_DELAY | FACILITY_OUTAGE | BATCH_EXPIRY_ACCELERATION | MULTI_FACILITY_SHORTAGE | ROUTE_DISRUPTION
-    target_id: Optional[str] = None
-    magnitude: Optional[float] = None
+    event_type: str = Field(..., min_length=1, max_length=64)  # DEMAND_SPIKE | SUPPLIER_DELAY | FACILITY_OUTAGE | BATCH_EXPIRY_ACCELERATION | MULTI_FACILITY_SHORTAGE | ROUTE_DISRUPTION
+    target_id: Optional[str] = Field(default=None, max_length=64)
+    magnitude: Optional[float] = Field(default=None, gt=0, le=1000)
 
 
 class DisposalApproveReq(BaseModel):
-    quarantine_record_id: str
-    approved_quanta: int
-    disposal_reason: str
-    disposal_method: str
-    permitted_executor_role: str = "LOGISTICS_OPERATOR"
+    quarantine_record_id: str = Field(..., min_length=1, max_length=64)
+    approved_quanta: int = Field(..., gt=0)
+    disposal_reason: str = Field(..., min_length=1, max_length=500)
+    disposal_method: str = Field(..., min_length=1, max_length=128)
+    permitted_executor_role: str = Field(default="LOGISTICS_OPERATOR", min_length=1, max_length=50)
 
 
 class DisposalExecuteReq(BaseModel):
-    event_id: str
-    approval_id: str
-    quarantine_record_id: str
-    disposed_quanta: int
-    disposal_certificate_ref: str
+    event_id: str = Field(..., min_length=1, max_length=128)
+    approval_id: str = Field(..., min_length=1, max_length=64)
+    quarantine_record_id: str = Field(..., min_length=1, max_length=64)
+    disposed_quanta: int = Field(..., gt=0)
+    disposal_certificate_ref: str = Field(..., min_length=1, max_length=128)
 
 
 # --- Auth Endpoints ---
@@ -196,17 +208,22 @@ def dashboard_overview(conn=Depends(get_db)):
     )
     crit_alerts = sum(1 for f in forecasts if f["risk_class"] in ("CRITICAL", "HIGH"))
 
+    forecast_map = {(x["facility_id"], x["medicine_id"]): x for x in forecasts}
+    risk_map = {(x["facility_id"], x["medicine_id"]): x for x in risks}
+    atp_map: Dict[tuple, int] = {}
+    for b in batches:
+        if b["batch_status"] != "EXPIRED":
+            key = (b["facility_id"], b["medicine_id"])
+            atp_map[key] = atp_map.get(key, 0) + max(0, b["on_hand_quanta"] - b["reserved_outbound_quanta"] - b["return_approved_stock_quanta"])
+
     matrix: List[Dict[str, Any]] = []
     for m in medicines:
         row_data: Dict[str, Any] = {"medicine_id": m["id"], "medicine_name": m["name"], "unit": m["quantity_unit"], "facilities": {}}
         for f in facilities:
-            atp = sum(
-                max(0, b["on_hand_quanta"] - b["reserved_outbound_quanta"] - b["return_approved_stock_quanta"])
-                for b in batches
-                if b["facility_id"] == f["id"] and b["medicine_id"] == m["id"] and b["batch_status"] != "EXPIRED"
-            )
-            fc = next((x for x in forecasts if x["facility_id"] == f["id"] and x["medicine_id"] == m["id"]), None)
-            rk = next((x for x in risks if x["facility_id"] == f["id"] and x["medicine_id"] == m["id"]), None)
+            key = (f["id"], m["id"])
+            atp = atp_map.get(key, 0)
+            fc = forecast_map.get(key)
+            rk = risk_map.get(key)
             row_data["facilities"][f["id"]] = {
                 "facility_name": f["name"],
                 "available_quanta": atp,
@@ -277,14 +294,14 @@ def expiry_analysis(conn=Depends(get_db)):
         ORDER BY b.expiry_date ASC
         """
     ).fetchall()]
+    forecast_burn = {
+        (r["facility_id"], r["medicine_id"]): r["predicted_daily_demand"]
+        for r in conn.execute("SELECT facility_id, medicine_id, predicted_daily_demand FROM forecast_results").fetchall()
+    }
     items = []
     for b in batches:
         days_left = (date.fromisoformat(b["expiry_date"]) - today).days
-        fc = conn.execute(
-            "SELECT predicted_daily_demand FROM forecast_results WHERE facility_id=? AND medicine_id=?",
-            (b["facility_id"], b["medicine_id"]),
-        ).fetchone()
-        burn = fc["predicted_daily_demand"] if fc else 0.0
+        burn = forecast_burn.get((b["facility_id"], b["medicine_id"]), 0.0)
         atp = max(0, b["on_hand_quanta"] - b["reserved_outbound_quanta"] - b["return_approved_stock_quanta"])
         est_use = int(burn * max(0, days_left))
         at_risk = max(0, atp - est_use)
@@ -314,10 +331,11 @@ def list_risks(conn=Depends(get_db)):
 @app.get("/api/v1/redistribution/proposals")
 def list_proposals(conn=Depends(get_db)):
     props = [dict(r) for r in conn.execute("SELECT * FROM transfer_proposals ORDER BY created_at DESC").fetchall()]
+    allocs_by_tid: Dict[str, List[Dict[str, Any]]] = {}
+    for a in conn.execute("SELECT * FROM transfer_batch_allocations").fetchall():
+        allocs_by_tid.setdefault(a["transfer_id"], []).append(dict(a))
     for p in props:
-        p["batch_allocations"] = [
-            dict(a) for a in conn.execute("SELECT * FROM transfer_batch_allocations WHERE transfer_id = ?", (p["id"],)).fetchall()
-        ]
+        p["batch_allocations"] = allocs_by_tid.get(p["id"], [])
     return {"proposals": props}
 
 
@@ -508,6 +526,7 @@ def api_execute_disposal(req: DisposalExecuteReq, actor=Depends(current_actor), 
 
 
 @app.get("/api/v1/audit-logs")
-def list_audit_logs(conn=Depends(get_db)):
+def list_audit_logs(actor=Depends(current_actor), conn=Depends(get_db)):
+    require_permission(actor, "VIEW")
     rows = [dict(r) for r in conn.execute("SELECT * FROM audit_logs ORDER BY timestamp DESC LIMIT 100").fetchall()]
     return {"audit_logs": rows}

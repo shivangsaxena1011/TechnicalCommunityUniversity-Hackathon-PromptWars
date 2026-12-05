@@ -128,31 +128,39 @@ export function App() {
 
   return (
     <div className={dark ? "dark" : ""}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded focus:bg-blue-600 focus:text-white focus:text-xs font-medium"
+      >
+        Skip to main content
+      </a>
       <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         {/* Sidebar */}
-        <aside className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
+        <aside aria-label="Sidebar" className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
           <div className="p-4 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2 font-bold tracking-tight text-slate-900 dark:text-white">
-              <ClipboardCheck className="w-5 h-5 text-blue-600" />
+              <ClipboardCheck className="w-5 h-5 text-blue-600" aria-hidden="true" />
               <span>MEDISIGHT AI</span>
             </div>
             <p className="text-[11px] text-slate-500 mt-0.5">See shortages before they happen.</p>
           </div>
-          <nav className="flex-1 p-2 space-y-0.5">
+          <nav aria-label="Primary navigation" className="flex-1 p-2 space-y-0.5">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = screen === item.id;
               return (
                 <button
                   key={item.id}
+                  type="button"
                   onClick={() => setScreen(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition ${
+                  aria-current={active ? "page" : undefined}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     active
                       ? "bg-blue-50 text-blue-700 font-medium dark:bg-blue-950/60 dark:text-blue-300"
                       : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -170,10 +178,13 @@ export function App() {
               {NAV_ITEMS.find((n) => n.id === screen)?.label}
             </div>
             <div className="flex items-center gap-3">
+              <label htmlFor="role-selector" className="sr-only">Active user role</label>
               <select
+                id="role-selector"
+                aria-label="Active user role"
                 value={role}
                 onChange={(e) => switchRole(e.target.value as Role)}
-                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium"
+                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <option value="REGIONAL_ADMIN">REGIONAL_ADMIN</option>
                 <option value="LOGISTICS_OPERATOR">LOGISTICS_OPERATOR</option>
@@ -182,26 +193,30 @@ export function App() {
               </select>
               {role === "REGIONAL_ADMIN" && (
                 <button
+                  type="button"
                   onClick={handleReset}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+                  aria-label="Reset simulation"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <RotateCcw className="w-3.5 h-3.5" />
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   Reset
                 </button>
               )}
               <button
+                type="button"
                 onClick={() => setDark(!dark)}
-                className="p-1.5 rounded border border-slate-200 dark:border-slate-700"
+                className="p-1.5 rounded border border-slate-200 dark:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label="Toggle theme"
+                aria-pressed={dark}
               >
-                {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                {dark ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
               </button>
             </div>
           </header>
 
-          <main className="flex-1 p-6 overflow-y-auto">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-6 overflow-y-auto focus:outline-none">
             {error && (
-              <div className="mb-4 rounded border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-900 px-4 py-2 text-xs text-red-700 dark:text-red-300">
+              <div role="alert" aria-live="polite" className="mb-4 rounded border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-900 px-4 py-2 text-xs text-red-700 dark:text-red-300">
                 {error}
               </div>
             )}

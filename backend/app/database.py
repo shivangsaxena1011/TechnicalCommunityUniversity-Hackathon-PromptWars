@@ -379,6 +379,13 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     new_state TEXT,
     details_json TEXT NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS idx_batches_fac_med ON inventory_batches(facility_id, medicine_id);
+CREATE INDEX IF NOT EXISTS idx_batches_expiry ON inventory_batches(expiry_date);
+CREATE INDEX IF NOT EXISTS idx_consumption_fac_med_date ON consumption_history(facility_id, medicine_id, date);
+CREATE INDEX IF NOT EXISTS idx_proposals_status ON transfer_proposals(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_batch_alloc_transfer ON transfer_batch_allocations(transfer_id);
+CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_logs(timestamp DESC);
 """
 
 
@@ -394,6 +401,8 @@ def init_db(db_path: str) -> None:
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     conn = get_connection(db_path)
     try:
+        conn.execute("PRAGMA journal_mode = WAL;")
+        conn.execute("PRAGMA synchronous = NORMAL;")
         conn.executescript(SCHEMA_SQL)
     finally:
         conn.close()

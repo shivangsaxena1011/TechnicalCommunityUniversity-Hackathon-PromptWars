@@ -196,3 +196,48 @@ def test_return_expiry_redirection_and_two_person_disposal(tmp_path):
     assert d_ok["quarantine_record"]["remaining_quanta"] == 1
     assert d_ok["approval"]["remaining_approved_quanta"] == 1
     conn.close()
+
+
+def test_security_headers_input_validation_and_session_revocation(client: TestClient):
+    # Security headers on health and auth endpoints
+    r_health = client.get("/api/v1/health")
+    assert r_health.status_code == 200
+    assert r_health.headers.get("x-content-type-options") == "nosniff"
+    assert r_health.headers.get("x-frame-options") == "DENY"
+    assert r_health.headers.get("referrer-policy") == "strict-origin-when-cross-origin"
+
+    r_auth = client.post("/api/v1/auth/demo-switch", json={"role": "AUDITOR"})
+    assert r_auth.status_code == 200
+    assert r_auth.headers.get("cache-control") == "no-store"
+    aud_hdr = {"Authorization": f"Bearer {r_auth.json()['token']}"}
+
+    # Audit logs require authentication
+    assert client.get("/api/v1/audit-logs").status_code == 401
+    assert client.get("/api/v1/audit-logs", headers=aud_hdr).status_code == 200
+
+    # Logout revokes session token
+    assert client.post("/api/v1/auth/logout", headers=aud_hdr).status_code == 200
+    assert client.get("/api/v1/audit-logs", headers=aud_hdr).status_code == 401
+
+    # Pydantic bounds reject negative or zero invalid quantities
+    admin_hdr = _auth_header(client, "REGIONAL_ADMIN")
+    props = client.get("/api/v1/redistribution/proposals").json()["proposals"]
+    pid = props[0]["id"]
+    r_neg = client.post(
+        f"/api/v1/redistribution/proposals/{pid}/receive",
+        json={"event_id": "ev-neg", "received_good_quanta": -5, "discrepancy_quanta": 0},
+        headers=admin_hdr,
+    )
+    assert r_neg.status_code == 422
+
+    r_zero_disp = client.post(
+        "/api/v1/quarantine/disposals/approve",
+        json={
+            "quarantine_record_id": "QR-1",
+            "approved_quanta": 0,
+            "disposal_reason": "EXPIRED",
+            "disposal_method": "INCINERATION",
+        },
+        headers=admin_hdr,
+    )
+    assert r_zero_disp.status_code == 422

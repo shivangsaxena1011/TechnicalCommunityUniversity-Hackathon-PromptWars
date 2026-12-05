@@ -1,7 +1,8 @@
 """Application configuration, localization defaults, and optimization/risk weights."""
 
+import os
 from dataclasses import dataclass, field
-from typing import Dict
+from typing import Dict, List
 
 
 @dataclass
@@ -25,7 +26,17 @@ class RiskWeights:
 @dataclass
 class AppSettings:
     db_path: str = "medisight.db"
-    demo_mode: bool = True
+    demo_mode: bool = field(default_factory=lambda: os.getenv("MEDISIGHT_DEMO_MODE", "true").lower() == "true")
+    cors_origins: List[str] = field(
+        default_factory=lambda: [
+            o.strip()
+            for o in os.getenv(
+                "MEDISIGHT_CORS_ORIGINS",
+                "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000",
+            ).split(",")
+            if o.strip()
+        ]
+    )
     session_ttl_hours: int = 8
     milp_stage_time_limit_sec: float = 5.0
     milp_tolerance: float = 1e-6

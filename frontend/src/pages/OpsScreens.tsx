@@ -10,13 +10,13 @@ export function ProcurementPage({ recommendations, currencySymbol }: { recommend
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
-              <th className="py-2 pr-3">Facility</th>
-              <th className="py-2 px-3">Medicine</th>
-              <th className="py-2 px-3">Supplier</th>
-              <th className="py-2 px-3 text-right">Lead Time</th>
-              <th className="py-2 px-3 text-right">Order Qty</th>
-              <th className="py-2 px-3 text-right">Est. Cost ({currencySymbol})</th>
-              <th className="py-2 px-3">Priority</th>
+              <th scope="col" className="py-2 pr-3">Facility</th>
+              <th scope="col" className="py-2 px-3">Medicine</th>
+              <th scope="col" className="py-2 px-3">Supplier</th>
+              <th scope="col" className="py-2 px-3 text-right">Lead Time</th>
+              <th scope="col" className="py-2 px-3 text-right">Order Qty</th>
+              <th scope="col" className="py-2 px-3 text-right">Est. Cost ({currencySymbol})</th>
+              <th scope="col" className="py-2 px-3">Priority</th>
             </tr>
           </thead>
           <tbody>

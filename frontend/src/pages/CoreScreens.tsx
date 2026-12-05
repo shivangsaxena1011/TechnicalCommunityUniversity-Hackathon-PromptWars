@@ -43,9 +43,9 @@ export function ExecutiveCenter({ overview, currencySymbol }: { overview: Overvi
           <table className="w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
-                <th className="py-2 pr-4">Medicine</th>
+                <th scope="col" className="py-2 pr-4">Medicine</th>
                 {Object.keys(overview.inventory_matrix[0]?.facilities || {}).map((fid) => (
-                  <th key={fid} className="py-2 px-3">{fid}</th>
+                  <th scope="col" key={fid} className="py-2 px-3">{fid}</th>
                 ))}
               </tr>
             </thead>
@@ -104,26 +104,32 @@ export function InventoryPage({ data }: { data: { batches: any[]; storage_capaci
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-base font-semibold">Batch-Level Inventory Ledger (On-Hand / Reserved / ATP)</h2>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filter batch, facility, medicine..."
-          className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm"
-        />
+        <div>
+          <label htmlFor="batch-search" className="sr-only">Filter batch, facility, or medicine</label>
+          <input
+            id="batch-search"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter batch, facility, medicine..."
+            aria-label="Filter batch, facility, or medicine"
+            className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          />
+        </div>
       </div>
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
-              <th className="p-3">Batch ID</th>
-              <th className="p-3">Facility</th>
-              <th className="p-3">Medicine</th>
-              <th className="p-3">Class</th>
-              <th className="p-3 text-right">On-Hand</th>
-              <th className="p-3 text-right">Reserved Out</th>
-              <th className="p-3 text-right">Return Res.</th>
-              <th className="p-3 text-right">ATP</th>
-              <th className="p-3">Expiry</th>
+              <th scope="col" className="p-3">Batch ID</th>
+              <th scope="col" className="p-3">Facility</th>
+              <th scope="col" className="p-3">Medicine</th>
+              <th scope="col" className="p-3">Class</th>
+              <th scope="col" className="p-3 text-right">On-Hand</th>
+              <th scope="col" className="p-3 text-right">Reserved Out</th>
+              <th scope="col" className="p-3 text-right">Return Res.</th>
+              <th scope="col" className="p-3 text-right">ATP</th>
+              <th scope="col" className="p-3">Expiry</th>
             </tr>
           </thead>
           <tbody>
