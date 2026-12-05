@@ -483,8 +483,10 @@ def inject_simulation_event(req: SimulationEventReq, actor=Depends(current_actor
             bid = req.target_id or "BAT-B-X1"
             b = conn.execute("SELECT expiry_date FROM inventory_batches WHERE id = ?", (bid,)).fetchone()
             if b:
-                new_exp = (date.fromisoformat(b["expiry_date"]) - timedelta(days=days_pull)).isoformat()
-                conn.execute("UPDATE inventory_batches SET expiry_date = ?, batch_status = 'NEAR_EXPIRY' WHERE id = ?", (new_exp, bid))
+                new_exp_dt = date.fromisoformat(b["expiry_date"]) - timedelta(days=days_pull)
+                new_exp = new_exp_dt.isoformat()
+                new_status = "EXPIRED" if new_exp_dt <= date.today() else "NEAR_EXPIRY"
+                conn.execute("UPDATE inventory_batches SET expiry_date = ?, batch_status = ? WHERE id = ?", (new_exp, new_status, bid))
         elif req.event_type == "MULTI_FACILITY_SHORTAGE":
             conn.execute("UPDATE consumption_history SET quantity_consumed = quantity_consumed * 1.5, is_simulated_spike = 1 WHERE facility_id IN ('FAC-A', 'FAC-C') AND date >= ?", (cutoff_14d,))
         elif req.event_type == "ROUTE_DISRUPTION":
