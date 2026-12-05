@@ -7,9 +7,27 @@ interface Props {
   activeTransfers: any[];
 }
 
+function escapeHtml(val: unknown): string {
+  return String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export function DigitalTwinMap({ facilities, routes, activeTransfers }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -91,10 +109,10 @@ export function DigitalTwinMap({ facilities, routes, activeTransfers }: Props) {
       })
         .bindPopup(
           `<div style="font-size:12px;line-height:1.4">
-            <strong>${f.name}</strong><br/>
-            Type: ${f.facility_type}<br/>
-            Status: <b>${f.status_badge}</b> (Risk ${f.max_risk_score})<br/>
-            On-Hand Stock: ${f.total_stock_quanta} units
+            <strong>${escapeHtml(f.name)}</strong><br/>
+            Type: ${escapeHtml(f.facility_type)}<br/>
+            Status: <b>${escapeHtml(f.status_badge)}</b> (Risk ${escapeHtml(f.max_risk_score)})<br/>
+            On-Hand Stock: ${escapeHtml(f.total_stock_quanta)} units
           </div>`
         )
         .addTo(map);

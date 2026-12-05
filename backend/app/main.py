@@ -202,9 +202,9 @@ def dashboard_overview(conn=Depends(get_db)):
 
     today = date.today()
     expiry_risk_units = sum(
-        max(0, b["on_hand_quanta"] - b["reserved_outbound_quanta"])
+        max(0, b["on_hand_quanta"] - b["reserved_outbound_quanta"] - b["return_approved_stock_quanta"])
         for b in batches
-        if (date.fromisoformat(b["expiry_date"]) - today).days <= 30
+        if b["batch_status"] != "EXPIRED" and (date.fromisoformat(b["expiry_date"]) - today).days <= 30
     )
     crit_alerts = sum(1 for f in forecasts if f["risk_class"] in ("CRITICAL", "HIGH"))
 
