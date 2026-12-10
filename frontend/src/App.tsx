@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -19,11 +19,25 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { api, setAuthToken } from "./api/client";
+import { api, getErrorMessage, setAuthToken } from "./api/client";
 import { LoginPage } from "./components/auth/LoginPage";
+import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { ExecutiveCenter, ExpiryPage, InventoryPage, PredictivePage, RedistributionPage } from "./pages/CoreScreens";
 import { AuditTrailPage, DecisionIntelPage, DigitalTwinPage, ProcurementPage, SimulatorPage } from "./pages/OpsScreens";
-import { Role } from "./types/medisight";
+import type {
+  AuditLogItem,
+  AuthSession,
+  BatchesResponse,
+  DecisionItem,
+  ExpiryResponse,
+  ForecastsResponse,
+  ImpactComparison,
+  OverviewResponse,
+  ProcurementItem,
+  ProposalItem,
+  Role,
+  TwinResponse,
+} from "./types/medisight";
 
 const NAV_ITEMS = [
   { id: "exec", label: "Executive Center", icon: LayoutDashboard },
@@ -40,11 +54,73 @@ const NAV_ITEMS = [
 
 type ScreenId = (typeof NAV_ITEMS)[number]["id"];
 
-interface AuthSession {
-  token: string;
-  actor_id: string;
-  role: Role;
+interface SidebarContentProps {
+  screen: ScreenId;
   username: string;
+  navLabel: string;
+  onSelect: (id: ScreenId) => void;
+  onClose?: () => void;
+  closeBtnRef?: React.RefObject<HTMLButtonElement>;
+}
+
+function SidebarContent({ screen, username, navLabel, onSelect, onClose, closeBtnRef }: SidebarContentProps) {
+  return (
+    <>
+      <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
+            <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
+              <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <span>MEDISIGHT AI</span>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">See shortages before they happen.</p>
+        </div>
+        {onClose && (
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <nav aria-label={navLabel} className="flex-1 overflow-y-auto p-2.5 space-y-1">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = screen === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelect(item.id)}
+              aria-current={active ? "page" : undefined}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                active
+                  ? "bg-gradient-to-r from-blue-50 to-emerald-50/60 text-blue-700 font-semibold border border-blue-200/70 dark:from-blue-950/70 dark:to-emerald-950/30 dark:text-blue-300 dark:border-blue-900/60"
+                  : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              }`}
+            >
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+          <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>v4.1 · Authenticated RBAC Active</span>
+        </div>
+        <div className="text-[11px] text-slate-500 truncate">
+          Signed in as <b className="text-slate-700 dark:text-slate-300">{username}</b>
+        </div>
+      </div>
+    </>
+  );
 }
 
 export function App() {
@@ -52,6 +128,8 @@ export function App() {
   const [screen, setScreen] = useState<ScreenId>("exec");
   const [dark, setDark] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [currencySymbol, setCurrencySymbol] = useState("₹");
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -65,16 +143,16 @@ export function App() {
     }, 3500);
   };
 
-  const [overview, setOverview] = useState<any>(null);
-  const [batches, setBatches] = useState<any>(null);
-  const [forecasts, setForecasts] = useState<any>({ forecasts: [], synthetic_data_disclaimer: "" });
-  const [expiry, setExpiry] = useState<any>(null);
-  const [proposals, setProposals] = useState<any[]>([]);
-  const [procurement, setProcurement] = useState<any[]>([]);
-  const [decisions, setDecisions] = useState<any[]>([]);
-  const [impact, setImpact] = useState<any>(null);
-  const [twin, setTwin] = useState<any>(null);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [batches, setBatches] = useState<BatchesResponse | null>(null);
+  const [forecasts, setForecasts] = useState<ForecastsResponse>({ forecasts: [], synthetic_data_disclaimer: "" });
+  const [expiry, setExpiry] = useState<ExpiryResponse | null>(null);
+  const [proposals, setProposals] = useState<ProposalItem[]>([]);
+  const [procurement, setProcurement] = useState<ProcurementItem[]>([]);
+  const [decisions, setDecisions] = useState<DecisionItem[]>([]);
+  const [impact, setImpact] = useState<ImpactComparison | null>(null);
+  const [twin, setTwin] = useState<TwinResponse | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
 
   const loadAll = async () => {
     setLoading(true);
@@ -104,8 +182,8 @@ export function App() {
       setTwin(tw);
       setAuditLogs(al.audit_logs || []);
       setError(null);
-    } catch (e: any) {
-      setError(e.message || "Failed to load data from backend");
+    } catch (e: unknown) {
+      setError(getErrorMessage(e, "Failed to load data from backend"));
     } finally {
       setLoading(false);
     }
@@ -120,12 +198,21 @@ export function App() {
 
   useEffect(() => {
     if (!mobileNavOpen) return;
+    closeBtnRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileNavOpen(false);
+      if (e.key === "Escape") {
+        setMobileNavOpen(false);
+        menuBtnRef.current?.focus();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [mobileNavOpen]);
+
+  const closeMobileNav = () => {
+    setMobileNavOpen(false);
+    menuBtnRef.current?.focus();
+  };
 
   const handleLoginSuccess = (res: AuthSession) => {
     setAuthToken(res.token);
@@ -144,8 +231,8 @@ export function App() {
         role: res.role as Role,
         username: res.username,
       });
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e));
     }
   };
 
@@ -171,8 +258,8 @@ export function App() {
       await fn();
       await loadAll();
       if (successMessage) showToast(successMessage);
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e));
     } finally {
       setActionBusy(false);
     }
@@ -185,8 +272,8 @@ export function App() {
       await loadAll();
       showToast(`Simulation applied: ${eventType}`);
       return res;
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e));
       return null;
     }
   };
@@ -200,19 +287,24 @@ export function App() {
       }
       await loadAll();
       showToast("Canonical scenario reset complete.");
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e: unknown) {
+      setError(getErrorMessage(e));
     }
   };
 
   if (!session) {
-    return <LoginPage onSuccess={handleLoginSuccess} />;
+    return (
+      <ErrorBoundary>
+        <LoginPage onSuccess={handleLoginSuccess} />
+      </ErrorBoundary>
+    );
   }
 
   const role = session.role;
 
   return (
-    <div className={dark ? "dark" : ""}>
+    <ErrorBoundary>
+      <div className={dark ? "dark" : ""}>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-1.5 focus:rounded focus:bg-blue-600 focus:text-white focus:text-xs font-medium"
@@ -226,109 +318,36 @@ export function App() {
             <div
               className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
               aria-hidden="true"
-              onClick={() => setMobileNavOpen(false)}
+              onClick={closeMobileNav}
             />
             <aside
               id="mobile-sidebar"
               aria-label="Mobile sidebar"
               className="relative z-50 w-64 max-w-[80vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full shadow-2xl"
             >
-              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
-                  <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
-                    <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-                  </div>
-                  <span>MEDISIGHT AI</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileNavOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-              <nav aria-label="Mobile primary navigation" className="flex-1 overflow-y-auto p-2.5 space-y-1">
-                {NAV_ITEMS.map((item) => {
-                  const Icon = item.icon;
-                  const active = screen === item.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        setScreen(item.id);
-                        setMobileNavOpen(false);
-                      }}
-                      aria-current={active ? "page" : undefined}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                        active
-                          ? "bg-gradient-to-r from-blue-50 to-emerald-50/60 text-blue-700 font-semibold border border-blue-200/70 dark:from-blue-950/70 dark:to-emerald-950/30 dark:text-blue-300 dark:border-blue-900/60"
-                          : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-              </nav>
-              <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>v4.1 · Authenticated RBAC Active</span>
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  Signed in as <b className="text-slate-700 dark:text-slate-300">{session.username}</b>
-                </div>
-              </div>
+              <SidebarContent
+                screen={screen}
+                username={session.username}
+                navLabel="Mobile primary navigation"
+                closeBtnRef={closeBtnRef}
+                onClose={closeMobileNav}
+                onSelect={(id) => {
+                  setScreen(id);
+                  setMobileNavOpen(false);
+                }}
+              />
             </aside>
           </div>
         )}
 
         {/* Desktop Sidebar */}
         <aside aria-label="Sidebar" className="hidden md:flex w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col max-h-screen sticky top-0">
-          <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-            <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
-              <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
-                <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
-              </div>
-              <span>MEDISIGHT AI</span>
-            </div>
-            <p className="text-[11px] text-slate-500 mt-1">See shortages before they happen.</p>
-          </div>
-          <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto p-2.5 space-y-1">
-            {NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const active = screen === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setScreen(item.id)}
-                  aria-current={active ? "page" : undefined}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
-                    active
-                      ? "bg-gradient-to-r from-blue-50 to-emerald-50/60 text-blue-700 font-semibold border border-blue-200/70 dark:from-blue-950/70 dark:to-emerald-950/30 dark:text-blue-300 dark:border-blue-900/60"
-                      : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>v4.1 · Authenticated RBAC Active</span>
-            </div>
-            <div className="text-[11px] text-slate-500 truncate">
-              Signed in as <b className="text-slate-700 dark:text-slate-300">{session.username}</b>
-            </div>
-          </div>
+          <SidebarContent
+            screen={screen}
+            username={session.username}
+            navLabel="Primary navigation"
+            onSelect={setScreen}
+          />
         </aside>
 
         {/* Main Content */}
@@ -336,6 +355,7 @@ export function App() {
           <header className="min-h-14 py-2 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
+                ref={menuBtnRef}
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Open navigation menu"
@@ -425,6 +445,7 @@ export function App() {
         </div>
       </div>
     </div>
+    </ErrorBoundary>
   );
 }
 

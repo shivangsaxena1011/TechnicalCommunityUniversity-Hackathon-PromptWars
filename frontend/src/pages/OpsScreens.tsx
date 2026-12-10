@@ -1,13 +1,22 @@
 import { useState } from "react";
 import { DigitalTwinMap } from "../components/map/DigitalTwinMap";
-import { Role } from "../types/medisight";
+import type {
+  AuditLogItem,
+  DecisionItem,
+  ImpactComparison,
+  ProcurementItem,
+  Role,
+  SimulationEventResponse,
+  TwinResponse,
+} from "../types/medisight";
 
-export function ProcurementPage({ recommendations, currencySymbol }: { recommendations: any[]; currencySymbol: string }) {
+export function ProcurementPage({ recommendations, currencySymbol }: { recommendations: ProcurementItem[]; currencySymbol: string }) {
   return (
     <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
       <h2 className="text-base font-semibold mb-3">Intelligent Procurement Center (MOQ & Pack-Size Rounded)</h2>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
+          <caption className="sr-only">Recommended purchase orders rounded to minimum order quantities and pack sizes</caption>
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
               <th scope="col" className="py-2 pr-3">Facility</th>
@@ -47,7 +56,7 @@ export function DigitalTwinPage({
   role,
   onSimulate,
 }: {
-  twin: { facilities: any[]; routes: any[]; active_transfers: any[]; active_events: any[] } | null;
+  twin: TwinResponse | null;
   role: Role;
   onSimulate: (eventType: string, targetId?: string, mag?: number) => void;
 }) {
@@ -72,7 +81,7 @@ export function DigitalTwinPage({
   );
 }
 
-export function DecisionIntelPage({ decisions, currencySymbol }: { decisions: any[]; currencySymbol: string }) {
+export function DecisionIntelPage({ decisions, currencySymbol }: { decisions: DecisionItem[]; currencySymbol: string }) {
   return (
     <div className="space-y-4">
       <h2 className="text-base font-semibold">AI Decision Intelligence & Constraint Traces</h2>
@@ -94,7 +103,7 @@ export function DecisionIntelPage({ decisions, currencySymbol }: { decisions: an
             </div>
           </div>
           <div className="text-xs text-slate-500">
-            <b>Constraint Trace:</b> {d.decision_trace?.map((t: any) => `${t.step}: ${t.detail}`).join(" | ")}
+            <b>Constraint Trace:</b> {d.decision_trace?.map((t) => `${t.step}: ${t.detail}`).join(" | ")}
           </div>
         </div>
       ))}
@@ -109,17 +118,22 @@ export function SimulatorPage({
   onSimulate,
   onReset,
 }: {
-  impact: any;
+  impact: ImpactComparison | null;
   currencySymbol: string;
   role: Role;
-  onSimulate: (eventType: string, targetId?: string, mag?: number) => Promise<any>;
-  onReset: () => void;
+  onSimulate: (eventType: string, targetId?: string, mag?: number) => Promise<SimulationEventResponse | null>;
+  onReset: () => Promise<void> | void;
 }) {
-  const [lastDiff, setLastDiff] = useState<any>(null);
+  const [lastDiff, setLastDiff] = useState<SimulationEventResponse | null>(null);
 
   const runScenario = async (ev: string, tgt?: string, mag?: number) => {
     const res = await onSimulate(ev, tgt, mag);
     if (res) setLastDiff(res);
+  };
+
+  const handleResetClick = async () => {
+    await onReset();
+    setLastDiff(null);
   };
 
   return (
@@ -131,7 +145,7 @@ export function SimulatorPage({
             <p className="text-xs text-slate-500">Inject live disruptions and trigger full backend MILP + forecast recalculation</p>
           </div>
           {role === "REGIONAL_ADMIN" && (
-            <button type="button" onClick={onReset} className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <button type="button" onClick={handleResetClick} className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               Reset Simulation
             </button>
           )}
@@ -196,7 +210,7 @@ export function SimulatorPage({
   );
 }
 
-export function AuditTrailPage({ logs }: { logs: any[] }) {
+export function AuditTrailPage({ logs }: { logs: AuditLogItem[] }) {
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -210,6 +224,7 @@ export function AuditTrailPage({ logs }: { logs: any[] }) {
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
+          <caption className="sr-only">Immutable compliance and RBAC audit trail of system actions</caption>
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
               <th scope="col" className="py-2 pr-3">Timestamp</th>

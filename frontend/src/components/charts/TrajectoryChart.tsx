@@ -13,7 +13,11 @@ interface Props {
 
 export function TrajectoryChart({ trajectory }: Props) {
   return (
-    <div className="h-64 w-full">
+    <div
+      role="img"
+      aria-label="Inventory depletion trajectory chart with P10 and P90 uncertainty bands"
+      className="h-64 w-full"
+    >
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={trajectory} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" opacity={0.4} />

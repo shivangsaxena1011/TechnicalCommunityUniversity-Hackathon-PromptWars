@@ -10,7 +10,7 @@ import {
   Sparkles,
   User,
 } from "lucide-react";
-import { api } from "../../api/client";
+import { api, getErrorMessage } from "../../api/client";
 import { Role } from "../../types/medisight";
 
 interface LoginResult {
@@ -254,8 +254,8 @@ export function LoginPage({ onSuccess }: Props) {
         role: res.role as Role,
         username: res.username,
       });
-    } catch (err: any) {
-      setError(err.message || "Authentication failed");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Authentication failed"));
     } finally {
       setLoading(false);
     }
@@ -272,8 +272,8 @@ export function LoginPage({ onSuccess }: Props) {
         role: res.role as Role,
         username: res.username,
       });
-    } catch (err: any) {
-      setError(err.message || "Demo sign-in failed");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Demo sign-in failed"));
     } finally {
       setLoading(false);
     }

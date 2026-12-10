@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { TrajectoryChart } from "../components/charts/TrajectoryChart";
-import { ForecastItem, OverviewResponse, ProposalItem, Role } from "../types/medisight";
+import type {
+  BatchesResponse,
+  ExpiryResponse,
+  ForecastItem,
+  OverviewResponse,
+  ProposalItem,
+  Role,
+} from "../types/medisight";
 
 const badgeCls = (risk: string) => {
   if (risk === "CRITICAL" || risk === "CONFIRMED_EXPIRED") return "bg-red-100 text-red-800 border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-900";
@@ -63,6 +70,7 @@ export function ExecutiveCenter({
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm border-collapse">
+            <caption className="sr-only">Network Inventory Matrix showing available-to-promise quantities and risk class by facility</caption>
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
                 <th scope="col" className="py-2 pr-4">Medicine</th>
@@ -112,7 +120,7 @@ export function ExecutiveCenter({
   );
 }
 
-export function InventoryPage({ data }: { data: { batches: any[]; storage_capacities: any[] } | null }) {
+export function InventoryPage({ data }: { data: BatchesResponse | null }) {
   const [search, setSearch] = useState("");
   if (!data) return null;
   const filtered = data.batches.filter(
@@ -141,6 +149,7 @@ export function InventoryPage({ data }: { data: { batches: any[]; storage_capaci
       </div>
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-x-auto">
         <table className="w-full text-sm">
+          <caption className="sr-only">Batch-level inventory ledger with on-hand, reserved, return-reserved, and available-to-promise quantities</caption>
           <thead>
             <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
               <th scope="col" className="p-3">Batch ID</th>
@@ -240,7 +249,7 @@ export function PredictivePage({ forecasts, disclaimer }: { forecasts: ForecastI
   );
 }
 
-export function ExpiryPage({ data, currencySymbol }: { data: { expiry_items: any[]; quarantine_records: any[] } | null; currencySymbol: string }) {
+export function ExpiryPage({ data, currencySymbol }: { data: ExpiryResponse | null; currencySymbol: string }) {
   if (!data) return null;
   return (
     <div className="space-y-6">
@@ -248,6 +257,7 @@ export function ExpiryPage({ data, currencySymbol }: { data: { expiry_items: any
         <h2 className="text-base font-semibold mb-3">FEFO Expiry Exposure & Financial Risk</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
+            <caption className="sr-only">FEFO expiry exposure and financial risk per medicine batch</caption>
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
                 <th scope="col" className="py-2 pr-3">Batch</th>

@@ -39,7 +39,7 @@ def seed_database(conn: sqlite3.Connection, ref_date: Optional[date] = None) -> 
         ("USR-SYSTEM", "system_engine", "sys123", "SYSTEM", None),
     ]
     for uid, uname, pwd, role, fac_id in demo_users:
-        pw_hash, salt = hash_password(pwd, salt_hex="00112233445566778899aabbccddeeff")
+        pw_hash, salt = hash_password(pwd)
         conn.execute(
             "INSERT INTO users (id, username, password_hash, password_salt, role, facility_id, is_active) VALUES (?, ?, ?, ?, ?, ?, 1)",
             (uid, uname, pw_hash, salt, role, fac_id),

@@ -116,6 +116,7 @@ Last-mile public health supply chains routinely suffer from a costly dual failur
 
 ## Verification
 
-- **Backend Test Suite:** `18 passed` via `pytest -v` covering forecasting, FEFO, MILP redistribution, procurement, RBAC, lifecycle state transitions, login authentication, security headers, input validation, and session revocation.
-- **Frontend Type Safety:** Zero errors under `tsc -b --noEmit`.
+- **Backend Test Suite:** `19 passed` via `pytest -v` covering forecasting, FEFO, MILP redistribution, procurement, RBAC, lifecycle state transitions, login authentication, CSP/security headers, unique per-user salts, input validation, and session revocation.
+- **Frontend Test Suite:** `6 passed` via `vitest run` covering API client Bearer token handling, 3D Login demo/error flows, Executive Center KPI navigation, and Inventory search filtering.
+- **Frontend Type Safety:** Zero errors and zero `any` types under `tsc -b --noEmit` (`strict: true`).
 - **Live Deployment & Mobile QA:** Verified end-to-end on [https://technical-community-university-hack.vercel.app/](https://technical-community-university-hack.vercel.app/) (3D login, demo RBAC, all 11 API endpoints, Leaflet Digital Twin, and What-If Simulator) with `0` console errors and `0` failed requests, plus mobile viewport (`375×812`) drawer and overflow checks.

@@ -253,3 +253,16 @@ def test_login_endpoint_valid_and_invalid_credentials(client: TestClient):
 
     r_bad = client.post("/api/v1/auth/login", json={"username": "admin_regional", "password": "wrong"})
     assert r_bad.status_code == 401
+
+
+def test_csp_header_and_unique_user_salts(client: TestClient):
+    r_health = client.get("/api/v1/health")
+    assert r_health.status_code == 200
+    assert "default-src 'self'" in r_health.headers.get("content-security-policy", "")
+    assert r_health.headers.get("x-permitted-cross-domain-policies") == "none"
+
+    conn = get_connection(settings.db_path)
+    salts = [row["password_salt"] for row in conn.execute("SELECT password_salt FROM users").fetchall()]
+    conn.close()
+    assert len(salts) >= 5
+    assert len(set(salts)) == len(salts)

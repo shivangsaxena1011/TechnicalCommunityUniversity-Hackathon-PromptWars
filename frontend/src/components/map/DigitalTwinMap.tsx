@@ -1,10 +1,12 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import type { ProposalItem, TwinFacility, TwinRoute } from "../../types/medisight";
 
 interface Props {
-  facilities: any[];
-  routes: any[];
-  activeTransfers: any[];
+  facilities: TwinFacility[];
+  routes: TwinRoute[];
+  activeTransfers: ProposalItem[];
 }
 
 function escapeHtml(val: unknown): string {
@@ -50,7 +52,7 @@ export function DigitalTwinMap({ facilities, routes, activeTransfers }: Props) {
       }
     });
 
-    const facMap = new Map<string, any>();
+    const facMap = new Map<string, TwinFacility>();
     facilities.forEach((f) => facMap.set(f.id, f));
 
     // Draw base routes
@@ -119,5 +121,12 @@ export function DigitalTwinMap({ facilities, routes, activeTransfers }: Props) {
     });
   }, [facilities, routes, activeTransfers]);
 
-  return <div ref={containerRef} className="h-[300px] sm:h-[420px] w-full rounded-lg border border-slate-200 dark:border-slate-800" />;
+  return (
+    <div
+      ref={containerRef}
+      role="region"
+      aria-label="Healthcare supply chain network map"
+      className="h-[300px] sm:h-[420px] w-full rounded-lg border border-slate-200 dark:border-slate-800"
+    />
+  );
 }

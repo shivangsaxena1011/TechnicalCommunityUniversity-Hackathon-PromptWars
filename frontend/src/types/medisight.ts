@@ -99,3 +99,172 @@ export interface ProposalItem {
     expiry_date: string;
   }>;
 }
+
+export interface AuthSession {
+  token: string;
+  actor_id: string;
+  role: Role;
+  username: string;
+}
+
+export interface BatchItem {
+  id: string;
+  facility_id: string;
+  medicine_id: string;
+  medicine_name: string;
+  storage_class: string;
+  on_hand_quanta: number;
+  reserved_outbound_quanta: number;
+  return_approved_stock_quanta: number;
+  available_to_promise_quanta: number;
+  expiry_date: string;
+  storage_volume_per_quantum_ml?: number;
+}
+
+export interface StorageCapacity {
+  facility_id: string;
+  storage_class: string;
+  max_volume_ml: number;
+  used_volume_ml: number;
+  committed_inbound_vol_ml: number;
+}
+
+export interface BatchesResponse {
+  batches: BatchItem[];
+  storage_capacities: StorageCapacity[];
+}
+
+export interface ForecastsResponse {
+  forecasts: ForecastItem[];
+  synthetic_data_disclaimer: string;
+}
+
+export interface ExpiryItem {
+  batch_id: string;
+  facility_id: string;
+  medicine_id: string;
+  medicine_name: string;
+  days_to_expiry: number;
+  units_at_risk: number;
+  financial_exposure_inr: number;
+  status: string;
+}
+
+export interface QuarantineRecord {
+  id: string;
+  facility_id: string;
+  medicine_id: string;
+  storage_class: string;
+  quanta: number;
+  status: string;
+}
+
+export interface ExpiryResponse {
+  expiry_items: ExpiryItem[];
+  quarantine_records: QuarantineRecord[];
+}
+
+export interface ProcurementItem {
+  id: string;
+  facility_id: string;
+  medicine_id: string;
+  medicine_name: string;
+  supplier_name: string;
+  base_lead_time_days: number;
+  quantity_quanta: number;
+  estimated_cost_inr: number;
+  priority: string;
+}
+
+export interface DecisionTraceStep {
+  step: string;
+  detail: string;
+}
+
+export interface DecisionItem {
+  id: string;
+  summary: string;
+  what_happening: string;
+  why_happening: string;
+  expected_impact?: {
+    outcome_type: string;
+    stockout_days_prevented: number;
+    units_saved_from_expiry: number;
+    net_estimated_value_inr: number;
+  };
+  decision_trace?: DecisionTraceStep[];
+}
+
+export interface ImpactComparison {
+  outcome_type: string;
+  stockout_days_prevented: number;
+  units_saved_from_expiry: number;
+  transportation_expenses_inr: number;
+  handling_expenses_inr: number;
+  net_estimated_savings_inr: number;
+  methodology_note: string;
+}
+
+export interface TwinFacility {
+  id: string;
+  name: string;
+  facility_type: string;
+  latitude: number;
+  longitude: number;
+  is_active: boolean;
+  status_badge: string;
+  max_risk_score: number;
+  total_stock_quanta: number;
+}
+
+export interface TwinRoute {
+  id: string;
+  origin_facility_id: string;
+  destination_facility_id: string;
+  is_active?: boolean;
+  is_available?: boolean;
+}
+
+export interface TwinEvent {
+  id: string;
+  event_type: string;
+  target_id: string | null;
+}
+
+export interface TwinResponse {
+  facilities: TwinFacility[];
+  routes: TwinRoute[];
+  active_transfers: ProposalItem[];
+  active_events: TwinEvent[];
+}
+
+export interface SimulationEventResponse {
+  event_id: string;
+  event_type: string;
+  before: OverviewResponse["kpis"];
+  after: OverviewResponse["kpis"];
+}
+
+export interface AuditLogItem {
+  id: string;
+  timestamp: string;
+  actor_id: string;
+  actor_role: string;
+  action_type: string;
+  entity_type: string;
+  entity_id: string;
+  previous_state: string | null;
+  new_state: string | null;
+}
+
+export interface ConfigResponse {
+  currency_symbol: string;
+  currency_code?: string;
+  date_format?: string;
+}
+
+export interface ActionResponse {
+  status: string;
+  proposal_id?: string;
+  new_token?: string;
+}
