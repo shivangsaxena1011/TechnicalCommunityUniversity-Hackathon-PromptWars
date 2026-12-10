@@ -4,6 +4,7 @@
 
 > *"See shortages before they happen. Move medicines before they're wasted."*
 
+[![Live App](https://img.shields.io/badge/Live%20Demo-Vercel%20%2B%20Render-059669?style=flat-square&logo=vercel)](https://technical-community-university-hack.vercel.app/)
 [![Hackathon](https://img.shields.io/badge/Hackathon-PromptWars%20%C3%97%20TCU-blue?style=flat-square)](https://hack2skill.com/event/promptwars-x-technicalcommunityuniversity)
 [![Backend](https://img.shields.io/badge/Backend-FastAPI%20%7C%20SQLite%20WAL%20%7C%20SciPy%20MILP-059669?style=flat-square)](backend/app/main.py)
 [![Frontend](https://img.shields.io/badge/Frontend-React%2018%20%7C%20TypeScript%20%7C%20Tailwind%20CSS-0284c7?style=flat-square)](frontend/src/App.tsx)
@@ -11,26 +12,35 @@
 
 ---
 
-## Hackathon Context
+## Live Deployment
 
-Built for **PromptWars × Technical Community University (TCU)**, hosted on **Hack2skill** (December 2026 · Virtual Edition).
-
-- **Event:** PromptWars × TCU — *"One Prompt. One Challenge. Infinite Possibilities."*
-- **Format:** AI-powered vibe coding hackathon focused on rapid, high-craft engineering, functional completeness, security, efficiency, accessibility, and real-world problem alignment.
-- **Submission Focus:** End-to-end production-grade architecture combining operations research, probabilistic forecasting, transactional database integrity, and an accessible clinical-operations dashboard.
+- **Live Web Application:** [https://technical-community-university-hack.vercel.app/](https://technical-community-university-hack.vercel.app/)
+- **Hosting Architecture:** React + Vite frontend on **Vercel** with `/api/v1/*` proxying to the FastAPI + SciPy MILP backend on **Render**.
+- **Judge Quick Access:** The 3D Login Console includes **1-Click Quick Role Access (Demo)** buttons (`Regional Admin`, `Logistics Operator`, `Pharmacy Officer`, and `Compliance Auditor`) plus pre-filled credentials for instant evaluation without manual setup. *(Note: On Render's free tier, allow ~30–50 seconds for initial wake-up if the backend has been idle.)*
 
 ---
 
-## Problem Statement & Solution
+## Hackathon & Organizer
 
-Last-mile public health networks routinely suffer from a dual failure mode: **life-saving medicines expire unused at overstocked clinics while nearby facilities face critical stockouts**.
+Built for **PromptWars × Technical Community University (TCU)** — *"One Prompt. One Challenge. Infinite Possibilities."*
 
-**MEDISIGHT AI** resolves both failures simultaneously by unifying:
+- **Organizers:** **Technical Community University (TCU)** in collaboration with **Hack2skill** (December 2026 · Virtual Edition).
+- **Challenge Focus:** An AI-powered engineering hackathon emphasizing end-to-end execution, real-world problem alignment, code quality, security, efficiency, testing, and inclusive accessibility.
+
+---
+
+## Problem & Solution
+
+### The Problem
+Last-mile public health supply chains routinely suffer from a costly dual failure: **critical medicines expire unused in overstocked clinics while nearby facilities face life-threatening stockouts**. Existing spreadsheets and static ERP tools lack probabilistic demand modeling, batch-level expiry visibility, cold-chain capacity enforcement, and auditable inter-facility transfer governance.
+
+### The Solution
+**MEDISIGHT AI** unifies predictive forecasting, mathematical optimization, and transactional inventory governance in one platform:
 1. **Probabilistic Demand Forecasting** — Combines Syntetos–Boylan Approximation (SBA), Exponentially Weighted Moving Average (EWMA), and `RidgeCV` regression with 500-path block bootstrap uncertainty bands (`P10` / `P50` / `P90`).
 2. **Batch-Level FEFO Expiry Intelligence** — Models unified First-Expired, First-Out (FEFO) burn across existing and scheduled replenishment lots with deterministic tie-breaking and cumulative-ceiling physical demand schedules.
 3. **3-Stage Lexicographic MILP Redistribution** — Uses `scipy.optimize.milp` (HiGHS solver) to minimize unmet clinical demand first, maximize expiry rescue second, and minimize transfer/holding cost third—subject to cold-chain compatibility, donor surplus, and destination mL storage capacity.
 4. **Transactional & Regulatory Integrity** — Enforces serialized SQLite `BEGIN IMMEDIATE` transactions (WAL mode), mutually exclusive 8-bucket transfer accounting, immutable batch storage-volume snapshots (`mL`), server-side RBAC, SHA-256 payload idempotency, and two-person quarantine disposal governance.
-5. **Interactive Digital Twin & What-If Crisis Simulator** — Live Leaflet network map and real-time disruption injection (`DEMAND_SPIKE`, `SUPPLIER_DELAY`, `FACILITY_OUTAGE`, `BATCH_EXPIRY_ACCELERATION`, `MULTI_FACILITY_SHORTAGE`, `ROUTE_DISRUPTION`) with before/after KPI and financial impact comparison.
+5. **Interactive 3D Auth, Digital Twin & What-If Crisis Simulator** — Features a 3D animated supply-network login experience, mobile-responsive navigation, a live Leaflet Digital Twin map, an immutable Audit Trail view, and real-time disruption injection (`DEMAND_SPIKE`, `SUPPLIER_DELAY`, `FACILITY_OUTAGE`, `BATCH_EXPIRY_ACCELERATION`, `MULTI_FACILITY_SHORTAGE`, `ROUTE_DISRUPTION`).
 
 ---
 
@@ -94,10 +104,11 @@ Last-mile public health networks routinely suffer from a dual failure mode: **li
     ├── src/
     │   ├── api/client.ts              # Typed API client with Bearer token handling
     │   ├── components/                # Leaflet Digital Twin & Recharts trajectory
-    │   ├── pages/                     # 9 operational & analytical screens
+    │   ├── pages/                     # 10 operational & analytical screens
     │   ├── types/medisight.ts         # Shared TypeScript domain contracts
-    │   └── App.tsx                    # Accessible shell, RBAC role switcher, theme
+    │   └── App.tsx                    # Responsive shell, mobile drawer, RBAC, theme
     ├── index.html
+    ├── vercel.json                    # Vercel API proxy & SPA rewrite rules
     └── package.json
 ```
 
@@ -105,5 +116,6 @@ Last-mile public health networks routinely suffer from a dual failure mode: **li
 
 ## Verification
 
-- **Backend Test Suite:** `17 passed` via `pytest -v` covering forecasting, FEFO, MILP redistribution, procurement, RBAC, lifecycle state transitions, security headers, input validation, and session revocation.
+- **Backend Test Suite:** `18 passed` via `pytest -v` covering forecasting, FEFO, MILP redistribution, procurement, RBAC, lifecycle state transitions, login authentication, security headers, input validation, and session revocation.
 - **Frontend Type Safety:** Zero errors under `tsc -b --noEmit`.
+- **Live Deployment & Mobile QA:** Verified end-to-end on [https://technical-community-university-hack.vercel.app/](https://technical-community-university-hack.vercel.app/) (3D login, demo RBAC, all 11 API endpoints, Leaflet Digital Twin, and What-If Simulator) with `0` console errors and `0` failed requests, plus mobile viewport (`375×812`) drawer and overflow checks.
