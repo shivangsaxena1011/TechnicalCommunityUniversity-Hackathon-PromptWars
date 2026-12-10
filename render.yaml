@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: medisight-ai-backend
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: MEDISIGHT_DEMO_MODE
+        value: "true"
+      - key: MEDISIGHT_CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app
