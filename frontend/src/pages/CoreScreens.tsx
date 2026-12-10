@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { api } from "../api/client";
 import { TrajectoryChart } from "../components/charts/TrajectoryChart";
 import { ForecastItem, OverviewResponse, ProposalItem, Role } from "../types/medisight";
 
@@ -9,27 +10,48 @@ const badgeCls = (risk: string) => {
   return "bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900";
 };
 
-export function ExecutiveCenter({ overview, currencySymbol }: { overview: OverviewResponse | null; currencySymbol: string }) {
+export function ExecutiveCenter({
+  overview,
+  currencySymbol,
+  onNavigate,
+}: {
+  overview: OverviewResponse | null;
+  currencySymbol: string;
+  onNavigate?: (screen: "expiry" | "redistribution" | "procurement" | "predictive") => void;
+}) {
   if (!overview) return null;
   const k = overview.kpis;
   const kpiCards = [
-    { label: "Facilities Monitored", value: k.total_facilities, accent: "text-slate-900 dark:text-slate-100" },
-    { label: "Medicines Tracked", value: k.medicines_monitored, accent: "text-slate-900 dark:text-slate-100" },
-    { label: "Critical/High Alerts", value: k.critical_shortage_alerts, accent: "text-red-600 dark:text-red-400" },
-    { label: "Expiry-Risk Units (30d)", value: k.expiry_risk_units, accent: "text-amber-600 dark:text-amber-400" },
-    { label: "Pending Transfers", value: k.pending_transfer_proposals, accent: "text-blue-600 dark:text-blue-400" },
-    { label: "Immediate PO Alerts", value: k.immediate_procurement_alerts, accent: "text-rose-600 dark:text-rose-400" },
+    { label: "Facilities Monitored", value: k.total_facilities, accent: "text-slate-900 dark:text-slate-100", target: undefined },
+    { label: "Medicines Tracked", value: k.medicines_monitored, accent: "text-slate-900 dark:text-slate-100", target: undefined },
+    { label: "Critical/High Alerts", value: k.critical_shortage_alerts, accent: "text-red-600 dark:text-red-400", target: "predictive" as const },
+    { label: "Expiry-Risk Units (30d)", value: k.expiry_risk_units, accent: "text-amber-600 dark:text-amber-400", target: "expiry" as const },
+    { label: "Pending Transfers", value: k.pending_transfer_proposals, accent: "text-blue-600 dark:text-blue-400", target: "redistribution" as const },
+    { label: "Immediate PO Alerts", value: k.immediate_procurement_alerts, accent: "text-rose-600 dark:text-rose-400", target: "procurement" as const },
   ];
 
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-        {kpiCards.map((c) => (
-          <div key={c.label} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{c.label}</div>
-            <div className={`mt-1 text-2xl font-semibold font-mono-num ${c.accent}`}>{c.value}</div>
-          </div>
-        ))}
+        {kpiCards.map((c) => {
+          const clickable = Boolean(c.target && onNavigate);
+          return (
+            <button
+              key={c.label}
+              type="button"
+              disabled={!clickable}
+              onClick={() => c.target && onNavigate?.(c.target)}
+              className={`text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm transition ${
+                clickable
+                  ? "hover:border-blue-400 dark:hover:border-blue-600 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  : "cursor-default"
+              }`}
+            >
+              <div className="text-xs font-medium text-slate-500 dark:text-slate-400">{c.label}</div>
+              <div className={`mt-1 text-2xl font-semibold font-mono-num ${c.accent}`}>{c.value}</div>
+            </button>
+          );
+        })}
       </div>
 
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
@@ -113,7 +135,7 @@ export function InventoryPage({ data }: { data: { batches: any[]; storage_capaci
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter batch, facility, medicine..."
             aria-label="Filter batch, facility, or medicine"
-            className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="w-64 sm:w-72 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           />
         </div>
       </div>
@@ -133,19 +155,27 @@ export function InventoryPage({ data }: { data: { batches: any[]; storage_capaci
             </tr>
           </thead>
           <tbody>
-            {filtered.map((b) => (
-              <tr key={b.id} className="border-b border-slate-100 dark:border-slate-800/60">
-                <td className="p-3 font-mono-num text-xs">{b.id}</td>
-                <td className="p-3">{b.facility_id}</td>
-                <td className="p-3">{b.medicine_name}</td>
-                <td className="p-3 text-xs">{b.storage_class}</td>
-                <td className="p-3 text-right font-mono-num">{b.on_hand_quanta}</td>
-                <td className="p-3 text-right font-mono-num text-slate-500">{b.reserved_outbound_quanta}</td>
-                <td className="p-3 text-right font-mono-num text-slate-500">{b.return_approved_stock_quanta}</td>
-                <td className="p-3 text-right font-mono-num font-semibold">{b.available_to_promise_quanta}</td>
-                <td className="p-3 font-mono-num text-xs">{b.expiry_date}</td>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="p-6 text-center text-xs text-slate-500">
+                  No batches match &ldquo;{search}&rdquo;.
+                </td>
               </tr>
-            ))}
+            ) : (
+              filtered.map((b) => (
+                <tr key={b.id} className="border-b border-slate-100 dark:border-slate-800/60">
+                  <td className="p-3 font-mono-num text-xs">{b.id}</td>
+                  <td className="p-3">{b.facility_id}</td>
+                  <td className="p-3">{b.medicine_name}</td>
+                  <td className="p-3 text-xs">{b.storage_class}</td>
+                  <td className="p-3 text-right font-mono-num">{b.on_hand_quanta}</td>
+                  <td className="p-3 text-right font-mono-num text-slate-500">{b.reserved_outbound_quanta}</td>
+                  <td className="p-3 text-right font-mono-num text-slate-500">{b.return_approved_stock_quanta}</td>
+                  <td className="p-3 text-right font-mono-num font-semibold">{b.available_to_promise_quanta}</td>
+                  <td className="p-3 font-mono-num text-xs">{b.expiry_date}</td>
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
@@ -169,8 +199,10 @@ export function PredictivePage({ forecasts, disclaimer }: { forecasts: ForecastI
           {forecasts.map((f, i) => (
             <button
               key={f.id}
+              type="button"
+              aria-pressed={i === selectedIdx}
               onClick={() => setSelectedIdx(i)}
-              className={`w-full text-left rounded px-3 py-2 text-xs border transition ${
+              className={`w-full text-left rounded px-3 py-2 text-xs border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 i === selectedIdx
                   ? "border-blue-600 bg-blue-50 dark:bg-blue-950/40"
                   : "border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/50"
@@ -251,80 +283,114 @@ export function RedistributionPage({
   proposals,
   role,
   currencySymbol,
+  busy = false,
   onAction,
 }: {
   proposals: ProposalItem[];
   role: Role;
   currencySymbol: string;
-  onAction: (fn: () => Promise<void>) => void;
+  busy?: boolean;
+  onAction: (fn: () => Promise<void>, successMessage?: string) => void;
 }) {
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold">Smart Redistribution Center (3-Stage Lexicographic MILP)</h2>
           <p className="text-xs text-slate-500">Role-gated workflow: REGIONAL_ADMIN approves/rejects · LOGISTICS_OPERATOR dispatches/receives</p>
         </div>
+        {role === "REGIONAL_ADMIN" && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onAction(async () => { await api.optimize(); }, "MILP optimization refreshed redistribution proposals.")}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shadow-sm disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            {busy ? "Updating..." : "Re-run MILP Optimizer"}
+          </button>
+        )}
       </div>
       <div className="space-y-3">
-        {proposals.map((p) => (
-          <div key={p.id} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="font-mono-num text-xs font-semibold text-blue-600">{p.id}</span>
-                <span className="text-sm font-semibold">{p.donor_facility_id} → {p.recipient_facility_id}</span>
-                <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">{p.status}</span>
-                <span className="text-[11px] text-slate-500">{p.solver_status}</span>
-              </div>
-              <div className="text-xs text-slate-600 dark:text-slate-400">
-                Medicine: <b>{p.medicine_id}</b> · Qty: <b className="font-mono-num">{p.proposed_quanta}</b> (Expiry-Excess: {p.expiry_excess_quanta}, Surplus: {p.surplus_quanta}) ·
-                Transit: {p.transit_time_days}d · Logistics Cost: {currencySymbol}{(p.transport_cost_inr + p.handling_cost_inr).toLocaleString()}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              {p.status === "PENDING" && role === "REGIONAL_ADMIN" && (
-                <>
-                  <button
-                    onClick={() => onAction(async () => { const { api } = await import("../api/client"); await api.approveProposal(p.id); })}
-                    className="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
-                  >
-                    Approve
-                  </button>
-                  <button
-                    onClick={() => onAction(async () => { const { api } = await import("../api/client"); await api.rejectProposal(p.id, "Manual review"); })}
-                    className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium"
-                  >
-                    Reject
-                  </button>
-                </>
-              )}
-              {p.status === "APPROVED" && role === "REGIONAL_ADMIN" && (
-                <button
-                  onClick={() => onAction(async () => { const { api } = await import("../api/client"); await api.cancelProposal(p.id, "Cancelled before dispatch"); })}
-                  className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium"
-                >
-                  Cancel
-                </button>
-              )}
-              {p.status === "APPROVED" && role === "LOGISTICS_OPERATOR" && (
-                <button
-                  onClick={() => onAction(async () => { const { api } = await import("../api/client"); await api.dispatchProposal(p.id); })}
-                  className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
-                >
-                  Dispatch Shipment
-                </button>
-              )}
-              {(p.status === "IN_TRANSIT" || p.status === "PARTIAL_RECEIVED") && role === "LOGISTICS_OPERATOR" && (
-                <button
-                  onClick={() => onAction(async () => { const { api } = await import("../api/client"); await api.receiveProposal(p.id, p.in_transit_to_recipient_quanta); })}
-                  className="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium"
-                >
-                  Confirm Receipt ({p.in_transit_to_recipient_quanta})
-                </button>
-              )}
-            </div>
+        {proposals.length === 0 ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs text-slate-500">
+            No redistribution proposals currently in the queue.
           </div>
-        ))}
+        ) : (
+          proposals.map((p) => (
+            <div key={p.id} className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono-num text-xs font-semibold text-blue-600">{p.id}</span>
+                  <span className="text-sm font-semibold">{p.donor_facility_id} → {p.recipient_facility_id}</span>
+                  <span className="text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">{p.status}</span>
+                  <span className="text-[11px] text-slate-500">{p.solver_status}</span>
+                </div>
+                <div className="text-xs text-slate-600 dark:text-slate-400">
+                  Medicine: <b>{p.medicine_id}</b> · Qty: <b className="font-mono-num">{p.proposed_quanta}</b> (Expiry-Excess: {p.expiry_excess_quanta}, Surplus: {p.surplus_quanta}) ·
+                  Transit: {p.transit_time_days}d · Logistics Cost: {currencySymbol}{(p.transport_cost_inr + p.handling_cost_inr).toLocaleString()}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {p.status === "PENDING" && role === "REGIONAL_ADMIN" && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onAction(async () => { await api.approveProposal(p.id); }, `Approved transfer ${p.id}.`)}
+                      className="px-3 py-1.5 rounded-md bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onAction(async () => { await api.rejectProposal(p.id, "Manual review"); }, `Rejected transfer ${p.id}.`)}
+                      className="px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >
+                      Reject
+                    </button>
+                  </>
+                )}
+                {p.status === "APPROVED" && role === "REGIONAL_ADMIN" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onAction(async () => { await api.cancelProposal(p.id, "Cancelled before dispatch"); }, `Cancelled transfer ${p.id}.`)}
+                    className="px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  >
+                    Cancel
+                  </button>
+                )}
+                {p.status === "APPROVED" && role === "LOGISTICS_OPERATOR" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onAction(async () => { await api.dispatchProposal(p.id); }, `Dispatched shipment ${p.id}.`)}
+                    className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    Dispatch Shipment
+                  </button>
+                )}
+                {(p.status === "IN_TRANSIT" || p.status === "PARTIAL_RECEIVED") && role === "LOGISTICS_OPERATOR" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onAction(async () => { await api.receiveProposal(p.id, p.in_transit_to_recipient_quanta); }, `Confirmed receipt for ${p.id}.`)}
+                    className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  >
+                    Confirm Receipt ({p.in_transit_to_recipient_quanta})
+                  </button>
+                )}
+                {p.status === "APPROVED" && role !== "LOGISTICS_OPERATOR" && (
+                  <span className="text-[11px] text-slate-500">Awaiting Logistics Operator dispatch</span>
+                )}
+                {(p.status === "IN_TRANSIT" || p.status === "PARTIAL_RECEIVED") && role !== "LOGISTICS_OPERATOR" && (
+                  <span className="text-[11px] text-slate-500">Awaiting Logistics Operator receipt</span>
+                )}
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

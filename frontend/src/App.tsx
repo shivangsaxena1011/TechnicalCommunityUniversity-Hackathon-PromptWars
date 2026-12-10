@@ -51,7 +51,16 @@ export function App() {
   const [dark, setDark] = useState(false);
   const [currencySymbol, setCurrencySymbol] = useState("₹");
   const [loading, setLoading] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev));
+    }, 3500);
+  };
 
   const [overview, setOverview] = useState<any>(null);
   const [batches, setBatches] = useState<any>(null);
@@ -109,6 +118,7 @@ export function App() {
   const handleLoginSuccess = (res: AuthSession) => {
     setAuthToken(res.token);
     setSession(res);
+    setScreen("exec");
     setError(null);
   };
 
@@ -136,17 +146,23 @@ export function App() {
       setAuthToken(null);
       setSession(null);
       setOverview(null);
+      setScreen("exec");
       setError(null);
     }
   };
 
-  const handleAction = async (fn: () => Promise<void>) => {
+  const handleAction = async (fn: () => Promise<void>, successMessage?: string) => {
+    if (actionBusy) return;
+    setActionBusy(true);
     try {
       setError(null);
       await fn();
       await loadAll();
+      if (successMessage) showToast(successMessage);
     } catch (e: any) {
       setError(e.message);
+    } finally {
+      setActionBusy(false);
     }
   };
 
@@ -155,6 +171,7 @@ export function App() {
       setError(null);
       const res = await api.simulateEvent(eventType, targetId, mag);
       await loadAll();
+      showToast(`Simulation applied: ${eventType}`);
       return res;
     } catch (e: any) {
       setError(e.message);
@@ -170,6 +187,7 @@ export function App() {
         setSession({ ...session, token: res.new_token });
       }
       await loadAll();
+      showToast("Canonical scenario reset complete.");
     } catch (e: any) {
       setError(e.message);
     }
@@ -191,7 +209,7 @@ export function App() {
       </a>
       <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
         {/* Sidebar */}
-        <aside aria-label="Sidebar" className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
+        <aside aria-label="Sidebar" className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col max-h-screen sticky top-0">
           <div className="p-4 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
               <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
@@ -201,7 +219,7 @@ export function App() {
             </div>
             <p className="text-[11px] text-slate-500 mt-1">See shortages before they happen.</p>
           </div>
-          <nav aria-label="Primary navigation" className="flex-1 p-2.5 space-y-1">
+          <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto p-2.5 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = screen === item.id;
@@ -236,18 +254,18 @@ export function App() {
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <h1 className="text-sm font-semibold">
+          <header className="min-h-14 py-2 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <h1 className="text-sm font-semibold truncate">
                 {NAV_ITEMS.find((n) => n.id === screen)?.label}
               </h1>
               {loading && (
-                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300 shrink-0">
                   Syncing...
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <label htmlFor="role-selector" className="sr-only">Active user role</label>
               <select
                 id="role-selector"
@@ -294,16 +312,21 @@ export function App() {
           </header>
 
           <main id="main-content" tabIndex={-1} className="flex-1 p-6 overflow-y-auto focus:outline-none">
+            {toast && (
+              <div role="status" aria-live="polite" className="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 dark:border-emerald-900 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+                {toast}
+              </div>
+            )}
             {error && (
               <div role="alert" aria-live="polite" className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-900 px-4 py-2.5 text-xs text-red-700 dark:text-red-300">
                 {error}
               </div>
             )}
-            {screen === "exec" && <ExecutiveCenter overview={overview} currencySymbol={currencySymbol} />}
+            {screen === "exec" && <ExecutiveCenter overview={overview} currencySymbol={currencySymbol} onNavigate={(s) => setScreen(s)} />}
             {screen === "inventory" && <InventoryPage data={batches} />}
             {screen === "predictive" && <PredictivePage forecasts={forecasts.forecasts} disclaimer={forecasts.synthetic_data_disclaimer} />}
             {screen === "expiry" && <ExpiryPage data={expiry} currencySymbol={currencySymbol} />}
-            {screen === "redistribution" && <RedistributionPage proposals={proposals} role={role} currencySymbol={currencySymbol} onAction={handleAction} />}
+            {screen === "redistribution" && <RedistributionPage proposals={proposals} role={role} currencySymbol={currencySymbol} busy={actionBusy} onAction={handleAction} />}
             {screen === "procurement" && <ProcurementPage recommendations={procurement} currencySymbol={currencySymbol} />}
             {screen === "twin" && <DigitalTwinPage twin={twin} role={role} onSimulate={handleSimulate} />}
             {screen === "decisions" && <DecisionIntelPage decisions={decisions} currencySymbol={currencySymbol} />}
