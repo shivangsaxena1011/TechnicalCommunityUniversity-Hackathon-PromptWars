@@ -280,7 +280,7 @@ export function LoginPage({ onSuccess }: Props) {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-8">
+    <div className="relative min-h-screen overflow-x-hidden overflow-y-auto bg-slate-950 text-slate-100 flex items-center justify-center p-4 sm:p-8">
       {/* Ambient radial gradients */}
       <div
         aria-hidden="true"

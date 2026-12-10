@@ -119,5 +119,5 @@ export function DigitalTwinMap({ facilities, routes, activeTransfers }: Props) {
     });
   }, [facilities, routes, activeTransfers]);
 
-  return <div ref={containerRef} className="h-[420px] w-full rounded-lg border border-slate-200 dark:border-slate-800" />;
+  return <div ref={containerRef} className="h-[300px] sm:h-[420px] w-full rounded-lg border border-slate-200 dark:border-slate-800" />;
 }

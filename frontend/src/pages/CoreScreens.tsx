@@ -124,9 +124,9 @@ export function InventoryPage({ data }: { data: { batches: any[]; storage_capaci
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Batch-Level Inventory Ledger (On-Hand / Reserved / ATP)</h2>
-        <div>
+        <div className="w-full sm:w-auto">
           <label htmlFor="batch-search" className="sr-only">Filter batch, facility, or medicine</label>
           <input
             id="batch-search"
@@ -135,7 +135,7 @@ export function InventoryPage({ data }: { data: { batches: any[]; storage_capaci
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Filter batch, facility, medicine..."
             aria-label="Filter batch, facility, or medicine"
-            className="w-64 sm:w-72 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+            className="w-full sm:w-72 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           />
         </div>
       </div>
@@ -250,13 +250,13 @@ export function ExpiryPage({ data, currencySymbol }: { data: { expiry_items: any
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
-                <th className="py-2 pr-3">Batch</th>
-                <th className="py-2 px-3">Facility</th>
-                <th className="py-2 px-3">Medicine</th>
-                <th className="py-2 px-3 text-right">Days Left</th>
-                <th className="py-2 px-3 text-right">Units at Risk</th>
-                <th className="py-2 px-3 text-right">Exposure ({currencySymbol})</th>
-                <th className="py-2 px-3">Status</th>
+                <th scope="col" className="py-2 pr-3">Batch</th>
+                <th scope="col" className="py-2 px-3">Facility</th>
+                <th scope="col" className="py-2 px-3">Medicine</th>
+                <th scope="col" className="py-2 px-3 text-right">Days Left</th>
+                <th scope="col" className="py-2 px-3 text-right">Units at Risk</th>
+                <th scope="col" className="py-2 px-3 text-right">Exposure ({currencySymbol})</th>
+                <th scope="col" className="py-2 px-3">Status</th>
               </tr>
             </thead>
             <tbody>

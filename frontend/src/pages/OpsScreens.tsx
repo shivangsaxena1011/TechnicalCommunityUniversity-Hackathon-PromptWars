@@ -61,9 +61,9 @@ export function DigitalTwinPage({
         </div>
         {role === "REGIONAL_ADMIN" && (
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => onSimulate("DEMAND_SPIKE", "FAC-A", 1.4)} className="px-2.5 py-1.5 rounded bg-rose-600 text-white text-xs font-medium">+40% Demand (FAC-A)</button>
-            <button onClick={() => onSimulate("SUPPLIER_DELAY", undefined, 7)} className="px-2.5 py-1.5 rounded bg-amber-600 text-white text-xs font-medium">+7d Supplier Delay</button>
-            <button onClick={() => onSimulate("ROUTE_DISRUPTION", "RTE-B-A")} className="px-2.5 py-1.5 rounded bg-slate-700 text-white text-xs font-medium">Disrupt Route B→A</button>
+            <button type="button" onClick={() => onSimulate("DEMAND_SPIKE", "FAC-A", 1.4)} className="px-2.5 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500">+40% Demand (FAC-A)</button>
+            <button type="button" onClick={() => onSimulate("SUPPLIER_DELAY", undefined, 7)} className="px-2.5 py-1.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500">+7d Supplier Delay</button>
+            <button type="button" onClick={() => onSimulate("ROUTE_DISRUPTION", "RTE-B-A")} className="px-2.5 py-1.5 rounded bg-slate-700 hover:bg-slate-800 text-white text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500">Disrupt Route B→A</button>
           </div>
         )}
       </div>
@@ -125,34 +125,34 @@ export function SimulatorPage({
   return (
     <div className="space-y-6">
       <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">What-If Crisis Simulator</h2>
             <p className="text-xs text-slate-500">Inject live disruptions and trigger full backend MILP + forecast recalculation</p>
           </div>
           {role === "REGIONAL_ADMIN" && (
-            <button onClick={onReset} className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium">
+            <button type="button" onClick={onReset} className="px-3 py-1.5 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
               Reset Simulation
             </button>
           )}
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          <button disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("DEMAND_SPIKE", "FAC-A", 1.4)} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+          <button type="button" disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("DEMAND_SPIKE", "FAC-A", 1.4)} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <b>1. Demand Spike (+40%)</b><div className="text-slate-500">Surge at Facility A</div>
           </button>
-          <button disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("SUPPLIER_DELAY", undefined, 7)} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("SUPPLIER_DELAY", undefined, 7)} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <b>2. Supplier Delay (+7d)</b><div className="text-slate-500">Extends replenishment lead time</div>
           </button>
-          <button disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("FACILITY_OUTAGE", "FAC-C")} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("FACILITY_OUTAGE", "FAC-C")} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <b>3. Facility Outage</b><div className="text-slate-500">Takes Facility C offline</div>
           </button>
-          <button disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("BATCH_EXPIRY_ACCELERATION", "BAT-B-X1", 10)} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("BATCH_EXPIRY_ACCELERATION", "BAT-B-X1", 10)} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <b>4. Expiry Acceleration</b><div className="text-slate-500">Pulls Batch B-X1 expiry by 10d</div>
           </button>
-          <button disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("MULTI_FACILITY_SHORTAGE")} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("MULTI_FACILITY_SHORTAGE")} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <b>5. Multi-Facility Surge</b><div className="text-slate-500">+50% demand at A & C</div>
           </button>
-          <button disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("ROUTE_DISRUPTION", "RTE-B-A")} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50">
+          <button type="button" disabled={role !== "REGIONAL_ADMIN"} onClick={() => runScenario("ROUTE_DISRUPTION", "RTE-B-A")} className="p-2.5 rounded border border-slate-200 dark:border-slate-700 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
             <b>6. Route Disruption</b><div className="text-slate-500">Closes Route B → A</div>
           </button>
         </div>
@@ -167,7 +167,7 @@ export function SimulatorPage({
 
       {impact && (
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-base font-semibold">Impact Analytics: Without MEDISIGHT AI vs. With MEDISIGHT AI</h3>
             <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono-num">{impact.outcome_type}</span>
           </div>

@@ -9,6 +9,7 @@ import {
   Globe,
   LayoutDashboard,
   LogOut,
+  Menu,
   Moon,
   RotateCcw,
   ShieldCheck,
@@ -16,6 +17,7 @@ import {
   Sliders,
   Sun,
   Truck,
+  X,
 } from "lucide-react";
 import { api, setAuthToken } from "./api/client";
 import { LoginPage } from "./components/auth/LoginPage";
@@ -49,6 +51,7 @@ export function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [screen, setScreen] = useState<ScreenId>("exec");
   const [dark, setDark] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [currencySymbol, setCurrencySymbol] = useState("₹");
   const [loading, setLoading] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -114,6 +117,15 @@ export function App() {
       loadAll();
     }
   }, [session]);
+
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileNavOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileNavOpen]);
 
   const handleLoginSuccess = (res: AuthSession) => {
     setAuthToken(res.token);
@@ -208,8 +220,75 @@ export function App() {
         Skip to main content
       </a>
       <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-        {/* Sidebar */}
-        <aside aria-label="Sidebar" className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col max-h-screen sticky top-0">
+        {/* Mobile Slide-Over Sidebar */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-40 flex md:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+            <div
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
+              aria-hidden="true"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <aside
+              id="mobile-sidebar"
+              aria-label="Mobile sidebar"
+              className="relative z-50 w-64 max-w-[80vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full shadow-2xl"
+            >
+              <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
+                  <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
+                    <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <span>MEDISIGHT AI</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileNavOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="p-1.5 rounded-md text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <X className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+              <nav aria-label="Mobile primary navigation" className="flex-1 overflow-y-auto p-2.5 space-y-1">
+                {NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const active = screen === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setScreen(item.id);
+                        setMobileNavOpen(false);
+                      }}
+                      aria-current={active ? "page" : undefined}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                        active
+                          ? "bg-gradient-to-r from-blue-50 to-emerald-50/60 text-blue-700 font-semibold border border-blue-200/70 dark:from-blue-950/70 dark:to-emerald-950/30 dark:text-blue-300 dark:border-blue-900/60"
+                          : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>v4.1 · Authenticated RBAC Active</span>
+                </div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  Signed in as <b className="text-slate-700 dark:text-slate-300">{session.username}</b>
+                </div>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {/* Desktop Sidebar */}
+        <aside aria-label="Sidebar" className="hidden md:flex w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col max-h-screen sticky top-0">
           <div className="p-4 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
               <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
@@ -255,7 +334,17 @@ export function App() {
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
           <header className="min-h-14 py-2 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Open navigation menu"
+                aria-expanded={mobileNavOpen}
+                aria-controls="mobile-sidebar"
+                className="md:hidden p-1.5 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <Menu className="w-4 h-4" aria-hidden="true" />
+              </button>
               <h1 className="text-sm font-semibold truncate">
                 {NAV_ITEMS.find((n) => n.id === screen)?.label}
               </h1>
@@ -311,7 +400,7 @@ export function App() {
             </div>
           </header>
 
-          <main id="main-content" tabIndex={-1} className="flex-1 p-6 overflow-y-auto focus:outline-none">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-3 sm:p-6 overflow-y-auto focus:outline-none">
             {toast && (
               <div role="status" aria-live="polite" className="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 dark:border-emerald-900 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:text-emerald-200">
                 {toast}
