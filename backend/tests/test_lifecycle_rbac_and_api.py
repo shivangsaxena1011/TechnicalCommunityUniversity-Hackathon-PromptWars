@@ -241,3 +241,15 @@ def test_security_headers_input_validation_and_session_revocation(client: TestCl
         headers=admin_hdr,
     )
     assert r_zero_disp.status_code == 422
+
+
+def test_login_endpoint_valid_and_invalid_credentials(client: TestClient):
+    r_ok = client.post("/api/v1/auth/login", json={"username": "admin_regional", "password": "admin123"})
+    assert r_ok.status_code == 200
+    body = r_ok.json()
+    assert body["role"] == "REGIONAL_ADMIN"
+    assert body["username"] == "admin_regional"
+    assert len(body["token"]) > 10
+
+    r_bad = client.post("/api/v1/auth/login", json={"username": "admin_regional", "password": "wrong"})
+    assert r_bad.status_code == 401

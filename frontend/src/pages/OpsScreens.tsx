@@ -195,3 +195,59 @@ export function SimulatorPage({
     </div>
   );
 }
+
+export function AuditTrailPage({ logs }: { logs: any[] }) {
+  return (
+    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 className="text-base font-semibold">Immutable Compliance &amp; RBAC Audit Trail</h2>
+          <p className="text-xs text-slate-500">Authenticated ledger of approvals, dispatches, receipts, simulations, and governance events</p>
+        </div>
+        <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-900 font-medium">
+          {logs.length} Recorded Events
+        </span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-slate-200 dark:border-slate-800 text-left text-xs uppercase text-slate-500">
+              <th scope="col" className="py-2 pr-3">Timestamp</th>
+              <th scope="col" className="py-2 px-3">Actor</th>
+              <th scope="col" className="py-2 px-3">Role</th>
+              <th scope="col" className="py-2 px-3">Action</th>
+              <th scope="col" className="py-2 px-3">Entity</th>
+              <th scope="col" className="py-2 px-3">Transition</th>
+            </tr>
+          </thead>
+          <tbody>
+            {logs.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="py-8 text-center text-xs text-slate-500">
+                  No audit events recorded yet. Perform an approval, dispatch, or simulation action to populate the ledger.
+                </td>
+              </tr>
+            ) : (
+              logs.map((log) => (
+                <tr key={log.id} className="border-b border-slate-100 dark:border-slate-800/60">
+                  <td className="py-2.5 pr-3 font-mono-num text-xs text-slate-500">{log.timestamp}</td>
+                  <td className="py-2.5 px-3 font-mono-num text-xs">{log.actor_id}</td>
+                  <td className="py-2.5 px-3">
+                    <span className="text-[11px] px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-medium">
+                      {log.actor_role}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 font-medium text-xs">{log.action_type}</td>
+                  <td className="py-2.5 px-3 font-mono-num text-xs">{log.entity_type} · {log.entity_id}</td>
+                  <td className="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-400">
+                    {log.previous_state ? `${log.previous_state} → ${log.new_state}` : log.new_state || "—"}
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

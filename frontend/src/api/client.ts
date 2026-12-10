@@ -23,6 +23,12 @@ async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  login: (username: string, password: string) =>
+    req<{ token: string; actor_id: string; role: string; username: string }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ username, password }),
+    }),
+  logout: () => req<{ status: string }>("/auth/logout", { method: "POST" }),
   demoSwitch: (role: string) =>
     req<{ token: string; actor_id: string; role: string; username: string }>("/auth/demo-switch", {
       method: "POST",

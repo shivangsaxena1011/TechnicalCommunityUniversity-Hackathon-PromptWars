@@ -5,18 +5,22 @@ import {
   Boxes,
   Brain,
   ClipboardCheck,
+  FileText,
   Globe,
   LayoutDashboard,
+  LogOut,
   Moon,
   RotateCcw,
+  ShieldCheck,
   ShoppingCart,
   Sliders,
   Sun,
   Truck,
 } from "lucide-react";
 import { api, setAuthToken } from "./api/client";
+import { LoginPage } from "./components/auth/LoginPage";
 import { ExecutiveCenter, ExpiryPage, InventoryPage, PredictivePage, RedistributionPage } from "./pages/CoreScreens";
-import { DecisionIntelPage, DigitalTwinPage, ProcurementPage, SimulatorPage } from "./pages/OpsScreens";
+import { AuditTrailPage, DecisionIntelPage, DigitalTwinPage, ProcurementPage, SimulatorPage } from "./pages/OpsScreens";
 import { Role } from "./types/medisight";
 
 const NAV_ITEMS = [
@@ -29,15 +33,24 @@ const NAV_ITEMS = [
   { id: "twin", label: "Digital Twin", icon: Globe },
   { id: "decisions", label: "Decision Intelligence", icon: Brain },
   { id: "simulator", label: "What-If Simulator", icon: Sliders },
+  { id: "audit", label: "Audit Trail", icon: FileText },
 ] as const;
 
 type ScreenId = (typeof NAV_ITEMS)[number]["id"];
 
+interface AuthSession {
+  token: string;
+  actor_id: string;
+  role: Role;
+  username: string;
+}
+
 export function App() {
+  const [session, setSession] = useState<AuthSession | null>(null);
   const [screen, setScreen] = useState<ScreenId>("exec");
   const [dark, setDark] = useState(false);
-  const [role, setRole] = useState<Role>("REGIONAL_ADMIN");
   const [currencySymbol, setCurrencySymbol] = useState("₹");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [overview, setOverview] = useState<any>(null);
@@ -49,10 +62,12 @@ export function App() {
   const [decisions, setDecisions] = useState<any[]>([]);
   const [impact, setImpact] = useState<any>(null);
   const [twin, setTwin] = useState<any>(null);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
   const loadAll = async () => {
+    setLoading(true);
     try {
-      const [cfg, ov, bt, fc, ex, pr, po, dc, im, tw] = await Promise.all([
+      const [cfg, ov, bt, fc, ex, pr, po, dc, im, tw, al] = await Promise.all([
         api.getConfig(),
         api.getOverview(),
         api.getBatches(),
@@ -63,6 +78,7 @@ export function App() {
         api.getDecisions(),
         api.getImpact(),
         api.getTwin(),
+        api.getAuditLogs().catch(() => ({ audit_logs: [] })),
       ]);
       setCurrencySymbol(cfg.currency_symbol || "₹");
       setOverview(ov);
@@ -74,25 +90,55 @@ export function App() {
       setDecisions(dc.decisions || []);
       setImpact(im);
       setTwin(tw);
+      setAuditLogs(al.audit_logs || []);
       setError(null);
     } catch (e: any) {
       setError(e.message || "Failed to load data from backend");
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    if (session) {
+      setAuthToken(session.token);
+      loadAll();
+    }
+  }, [session]);
+
+  const handleLoginSuccess = (res: AuthSession) => {
+    setAuthToken(res.token);
+    setSession(res);
+    setError(null);
   };
 
   const switchRole = async (newRole: Role) => {
     try {
       const res = await api.demoSwitch(newRole);
       setAuthToken(res.token);
-      setRole(newRole);
+      setSession({
+        token: res.token,
+        actor_id: res.actor_id,
+        role: res.role as Role,
+        username: res.username,
+      });
     } catch (e: any) {
       setError(e.message);
     }
   };
 
-  useEffect(() => {
-    switchRole("REGIONAL_ADMIN").then(loadAll);
-  }, []);
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // Clear local session even if token already expired
+    } finally {
+      setAuthToken(null);
+      setSession(null);
+      setOverview(null);
+      setError(null);
+    }
+  };
 
   const handleAction = async (fn: () => Promise<void>) => {
     try {
@@ -119,12 +165,21 @@ export function App() {
   const handleReset = async () => {
     try {
       const res = await api.resetSimulation();
-      if (res.new_token) setAuthToken(res.new_token);
+      if (res.new_token && session) {
+        setAuthToken(res.new_token);
+        setSession({ ...session, token: res.new_token });
+      }
       await loadAll();
     } catch (e: any) {
       setError(e.message);
     }
   };
+
+  if (!session) {
+    return <LoginPage onSuccess={handleLoginSuccess} />;
+  }
+
+  const role = session.role;
 
   return (
     <div className={dark ? "dark" : ""}>
@@ -138,13 +193,15 @@ export function App() {
         {/* Sidebar */}
         <aside aria-label="Sidebar" className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
           <div className="p-4 border-b border-slate-200 dark:border-slate-800">
-            <div className="flex items-center gap-2 font-bold tracking-tight text-slate-900 dark:text-white">
-              <ClipboardCheck className="w-5 h-5 text-blue-600" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 font-bold tracking-tight text-slate-900 dark:text-white">
+              <div className="p-1.5 rounded-lg bg-gradient-to-br from-blue-600 to-emerald-500 text-white shadow-sm">
+                <ClipboardCheck className="w-4 h-4" aria-hidden="true" />
+              </div>
               <span>MEDISIGHT AI</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-0.5">See shortages before they happen.</p>
+            <p className="text-[11px] text-slate-500 mt-1">See shortages before they happen.</p>
           </div>
-          <nav aria-label="Primary navigation" className="flex-1 p-2 space-y-0.5">
+          <nav aria-label="Primary navigation" className="flex-1 p-2.5 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const active = screen === item.id;
@@ -154,9 +211,9 @@ export function App() {
                   type="button"
                   onClick={() => setScreen(item.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                     active
-                      ? "bg-blue-50 text-blue-700 font-medium dark:bg-blue-950/60 dark:text-blue-300"
+                      ? "bg-gradient-to-r from-blue-50 to-emerald-50/60 text-blue-700 font-semibold border border-blue-200/70 dark:from-blue-950/70 dark:to-emerald-950/30 dark:text-blue-300 dark:border-blue-900/60"
                       : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`}
                 >
@@ -166,25 +223,38 @@ export function App() {
               );
             })}
           </nav>
-          <div className="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
-            v4.1 · Authenticated RBAC Active
+          <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>v4.1 · Authenticated RBAC Active</span>
+            </div>
+            <div className="text-[11px] text-slate-500 truncate">
+              Signed in as <b className="text-slate-700 dark:text-slate-300">{session.username}</b>
+            </div>
           </div>
         </aside>
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 flex items-center justify-between gap-4">
-            <div className="text-sm font-semibold">
-              {NAV_ITEMS.find((n) => n.id === screen)?.label}
-            </div>
+          <header className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-6 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
+              <h1 className="text-sm font-semibold">
+                {NAV_ITEMS.find((n) => n.id === screen)?.label}
+              </h1>
+              {loading && (
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
+                  Syncing...
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2.5">
               <label htmlFor="role-selector" className="sr-only">Active user role</label>
               <select
                 id="role-selector"
                 aria-label="Active user role"
                 value={role}
                 onChange={(e) => switchRole(e.target.value as Role)}
-                className="rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <option value="REGIONAL_ADMIN">REGIONAL_ADMIN</option>
                 <option value="LOGISTICS_OPERATOR">LOGISTICS_OPERATOR</option>
@@ -196,7 +266,7 @@ export function App() {
                   type="button"
                   onClick={handleReset}
                   aria-label="Reset simulation"
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                   Reset
@@ -205,18 +275,27 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setDark(!dark)}
-                className="p-1.5 rounded border border-slate-200 dark:border-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 aria-label="Toggle theme"
                 aria-pressed={dark}
               >
                 {dark ? <Sun className="w-4 h-4" aria-hidden="true" /> : <Moon className="w-4 h-4" aria-hidden="true" />}
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Sign out"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              >
+                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                Sign Out
               </button>
             </div>
           </header>
 
           <main id="main-content" tabIndex={-1} className="flex-1 p-6 overflow-y-auto focus:outline-none">
             {error && (
-              <div role="alert" aria-live="polite" className="mb-4 rounded border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-900 px-4 py-2 text-xs text-red-700 dark:text-red-300">
+              <div role="alert" aria-live="polite" className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/50 dark:border-red-900 px-4 py-2.5 text-xs text-red-700 dark:text-red-300">
                 {error}
               </div>
             )}
@@ -229,6 +308,7 @@ export function App() {
             {screen === "twin" && <DigitalTwinPage twin={twin} role={role} onSimulate={handleSimulate} />}
             {screen === "decisions" && <DecisionIntelPage decisions={decisions} currencySymbol={currencySymbol} />}
             {screen === "simulator" && <SimulatorPage impact={impact} currencySymbol={currencySymbol} role={role} onSimulate={handleSimulate} onReset={handleReset} />}
+            {screen === "audit" && <AuditTrailPage logs={auditLogs} />}
           </main>
         </div>
       </div>
